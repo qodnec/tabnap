@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex">
+<title>Sleeping tab</title>
+<script>
+// Everything about the sleeping tab lives after the "#" in the address.
+// Browsers never send that part to the server, so GitHub never sees which
+// page you had open. This runs first so Safari picks up the site's own
+// icon and title immediately.
+(function () {
+  var p = new URLSearchParams(location.hash.slice(1));
+  window.__tn = {
+    url: p.get("u") || "",
+    title: p.get("t") || "",
+    icon: p.get("f") || "",
+    scroll: parseInt(p.get("s") || "0", 10) || 0,
+    mb: parseInt(p.get("m") || "120", 10) || 120,
+    at: parseInt(p.get("at") || "0", 10) || Date.now(),
+    emoji: p.get("e") === "1"
+  };
+  var d = window.__tn;
+  if (d.title || d.url) document.title = (d.emoji ? "💤 " : "") + (d.title || d.url);
+  if (d.icon && /^(data:image\/|https?:)/.test(d.icon)) {
+    ["icon", "shortcut icon", "apple-touch-icon"].forEach(function (rel) {
+      var l = document.createElement("link");
+      l.rel = rel; l.href = d.icon;
+      document.head.appendChild(l);
+    });
+  }
+})();
+</script>
+<style>
+:root { --bg:#f5f6f4; --text:#1c1f1d; --muted:#6b716d; --accent:#2f9e5b; --soft:#e2f3e8; --btn-text:#fff; color-scheme: light dark; }
+@media (prefers-color-scheme: dark) { :root { --bg:#121413; --text:#eceeec; --muted:#9aa19c; --accent:#5fd08a; --soft:#1f3528; --btn-text:#0d1a12; } }
+* { box-sizing: border-box; }
+html, body { height: 100%; margin: 0; background: var(--bg); color: var(--text); }
+body { font: 14px/1.4 -apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", sans-serif; display: flex; align-items: center; justify-content: center; padding: 16px; cursor: pointer; }
+main { max-width: 520px; width: 100%; text-align: center; display: flex; flex-direction: column; align-items: center; gap: 10px; }
+.moon { color: var(--accent); background: var(--soft); width: 56px; height: 56px; border-radius: 50%; display: flex; align-items: center; justify-content: center; margin-bottom: 6px; }
+.site { display: flex; align-items: center; gap: 8px; color: var(--muted); }
+.site img { width: 20px; height: 20px; border-radius: 4px; object-fit: contain; }
+h1 { font-size: 22px; line-height: 1.25; margin: 2px 0 0; font-weight: 650; word-break: break-word; }
+.muted { color: var(--muted); margin: 0; }
+button { font: inherit; font-size: 15px; font-weight: 600; border: 0; border-radius: 10px; padding: 10px 28px; margin-top: 10px; background: var(--accent); color: var(--btn-text); cursor: pointer; }
+.hint { font-size: 12px; margin-top: 4px; }
+.url { font-size: 11px; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; margin-top: 18px; }
+</style>
+</head>
+<body>
+<main>
+  <div class="moon" aria-hidden="true"><svg viewBox="0 0 24 24" width="28" height="28"><path fill="currentColor" d="M20.3 14.6A8.5 8.5 0 0 1 9.4 3.7a.6.6 0 0 0-.8-.7A9.5 9.5 0 1 0 21 15.4a.6.6 0 0 0-.7-.8Z"/></svg></div>
+  <div class="site"><img id="fav" alt=""><span id="host"></span></div>
+  <h1 id="title">Sleeping tab</h1>
+  <p id="meta" class="muted"></p>
+  <button id="resume">Resume</button>
+  <p class="muted hint">Click anywhere or press any key to wake this tab.</p>
+  <p id="url" class="muted url"></p>
+</main>
+<script>
+(function () {
+  var d = window.__tn;
+  var $ = function (id) { return document.getElementById(id); };
+  if (!/^https?:\/\//.test(d.url)) {
+    $("title").textContent = "Tab Nap";
+    $("meta").textContent = "This is the page Tab Nap shows for sleeping tabs.";
+    $("resume").style.display = "none";
+    document.querySelector(".hint").style.display = "none";
+    return;
+  }
+  var host = ""; try { host = new URL(d.url).hostname.replace(/^www\./, ""); } catch (e) {}
+  $("host").textContent = host;
+  $("title").textContent = d.title || d.url;
+  $("url").textContent = d.url;
+  if (d.icon) { $("fav").src = d.icon; $("fav").onerror = function () { this.style.display = "none"; }; }
+  else $("fav").style.display = "none";
+
+  function ago(ts) {
+    var m = Math.max(0, Math.round((Date.now() - ts) / 60000));
+    if (m < 1) return "just now"; if (m < 60) return m + " min";
+    var h = Math.floor(m / 60); if (h < 24) return h + " h";
+    var dd = Math.floor(h / 24); return dd + (dd === 1 ? " day" : " days");
+  }
+  function mb(v) { return v >= 1000 ? "~" + (v / 1000).toFixed(1) + " GB" : "~" + Math.round(v) + " MB"; }
+  function meta() { $("meta").textContent = "Asleep " + ago(d.at) + " · " + mb(d.mb) + " freed"; }
+  meta(); setInterval(meta, 30000);
+
+  // If Tab Nap is installed it handles waking (so it can restore your scroll
+  // position). Without it, this page still works on its own.
+  var waking = false;
+  function wake() {
+    if (waking) return; waking = true;
+    $("meta").textContent = "Waking…";
+    location.replace(d.url);
+  }
+  document.body.addEventListener("click", wake);
+  document.addEventListener("keydown", function (e) { if (!e.metaKey && !e.ctrlKey && !e.altKey) wake(); });
+
+  // Keep working offline (e.g. when Safari reopens without a connection).
+  if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(function () {});
+})();
+</script>
+</body>
+</html>
