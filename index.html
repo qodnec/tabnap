@@ -7,11 +7,28 @@
 <meta name="robots" content="noindex">
 <title>Sleeping tab</title>
 <script>
+// Detour used by Tab Nap: visiting a different website for a moment makes
+// Safari retire the tab's old (large) process, then we go straight back to
+// the tab's own site, where it sleeps in a fresh, small process. The target
+// is after the "#", so it never reaches this server.
+(function () {
+  if (location.hash.indexOf("#hop=") !== 0) return;
+  var target = "";
+  try { target = decodeURIComponent(location.hash.slice(5)); } catch (e) {}
+  // Only ever send a tab on to a Tab Nap sleeping page, nowhere else.
+  if (/^https?:\/\/[^\/#?]+\/robots\.txt#tabnap&/.test(target)) {
+    window.__tnHop = true;
+    location.replace(target);
+  }
+})();
+</script>
+<script>
 // Everything about the sleeping tab lives after the "#" in the address.
 // Browsers never send that part to the server, so GitHub never sees which
 // page you had open. This runs first so Safari picks up the site's own
 // icon and title immediately.
 (function () {
+  if (window.__tnHop) return;
   var p = new URLSearchParams(location.hash.slice(1));
   window.__tn = {
     url: p.get("u") || "",
@@ -62,6 +79,7 @@ button { font: inherit; font-size: 15px; font-weight: 600; border: 0; border-rad
 </main>
 <script>
 (function () {
+  if (window.__tnHop) return;
   var d = window.__tn;
   var $ = function (id) { return document.getElementById(id); };
   if (!/^https?:\/\//.test(d.url)) {
