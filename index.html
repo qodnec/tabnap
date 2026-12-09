@@ -15,8 +15,18 @@
   if (location.hash.indexOf("#hop=") !== 0) return;
   var target = "";
   try { target = decodeURIComponent(location.hash.slice(5)); } catch (e) {}
-  // Only ever send a tab on to a Tab Nap sleeping page, nowhere else.
-  if (/^https?:\/\/[^\/#?]+\/robots\.txt#tabnap&/.test(target)) {
+  // Only ever send a tab on to a Tab Nap sleeping page, nowhere else: an
+  // address on the same website as the sleeping tab, with Tab Nap's details
+  // after the "#".
+  var ok = false;
+  try {
+    var t = new URL(target);
+    var mark = target.indexOf("#tabnap&");
+    var page = new URLSearchParams(target.slice(mark + 8)).get("u") || "";
+    ok = /^https?:$/.test(t.protocol) && mark > 0 &&
+      target.indexOf("#") === mark && new URL(page).origin === t.origin;
+  } catch (e) {}
+  if (ok) {
     window.__tnHop = true;
     location.replace(target);
   }
